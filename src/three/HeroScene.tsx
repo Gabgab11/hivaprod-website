@@ -1,0 +1,118 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
+import { BlendFunction, KernelSize } from 'postprocessing'
+import { Core } from './Core'
+import { Lattice } from './Lattice'
+import { Field } from './Field'
+import { CameraRig } from './CameraRig'
+import { palette } from './palette'
+import { scroll } from '../lib/pointer'
+import type { DeviceProfile } from '../lib/useDeviceTier'
+
+const INSTANCES: Record<DeviceProfile['tier'], number> = {
+  high: 1400,
+  mid: 750,
+  low: 450,
+}
+
+const PARTICLES: Record<DeviceProfile['tier'], number> = {
+  high: 4200,
+  mid: 1800,
+  low: 800,
+}
+
+/**
+ * Keeps the core and its lattice off the headline. On a wide screen they sit
+ * in the upper right, opposite the type; on a narrow one they move up and
+ * shrink so the copy below still has room.
+ */
+function Composition({ children }: { children: ReactNode }) {
+  const width = useThree((state) => state.size.width)
+  const wide = width >= 1024
+
+  return (
+    <group
+      position={wide ? [2.6, 0.5, -0.8] : [0, 2.55, -1.1]}
+      scale={wide ? 0.78 : 0.46}
+    >
+      {children}
+    </group>
+  )
+}
+
+type HeroSceneProps = {
+  profile: DeviceProfile
+  /** True while the tab is hidden or the scene has scrolled out of view. */
+  paused: boolean
+}
+
+/**
+ * The hero environment. The whole scene is one lazily-imported chunk so the
+ * first paint never waits on three.js.
+ */
+export default function HeroScene({ profile, paused }: HeroSceneProps) {
+  const morphRef = useRef(0)
+  const rafRef = useRef(0)
+
+  /*
+   * Scroll -> morph, read on its own rAF so no React render is involved.
+   * The curve is deliberately not linear: the mark formation gets a plateau
+   * to sit in, otherwise it exists for one scroll pixel and nobody sees it.
+   */
+  useEffect(() => {
+    const update = () => {
+      const unit = window.innerHeight || 1
+      const t = Math.max(scroll.y / unit, 0)
+
+      let morph: number
+      if (t < 0.78) morph = t / 0.78                       // shell -> mark
+      else if (t < 1.3) morph = 1                          // hold the mark
+      else morph = 1 + Math.min((t - 1.3) / 0.7, 1)        // mark -> dispersal
+
+      morphRef.current = morph
+      rafRef.current = requestAnimationFrame(update)
+    }
+    rafRef.current = requestAnimationFrame(update)
+    return () => cancelAnimationFrame(rafRef.current)
+  }, [])
+
+  return (
+    <Canvas
+      dpr={profile.dpr}
+      frameloop={paused ? 'never' : 'always'}
+      gl={{
+        antialias: profile.tier === 'high',
+        alpha: false,
+        powerPreference: 'high-performance',
+        stencil: false,
+        depth: true,
+      }}
+      camera={{ fov: 42, near: 0.1, far: 90, position: [0, 0, 9.2] }}
+      onCreated={({ gl, scene }) => {
+        gl.setClearColor(palette.ink, 1)
+        scene.background = null
+      }}
+    >
+      <CameraRig paused={paused} />
+      <Composition>
+        <Core tier={profile.tier} morphRef={morphRef} paused={paused} />
+        <Lattice count={INSTANCES[profile.tier]} morphRef={morphRef} paused={paused} />
+      </Composition>
+      <Field count={PARTICLES[profile.tier]} paused={paused} />
+
+      {profile.postprocessing && (
+        <EffectComposer enableNormalPass={false} multisampling={0}>
+          <Bloom
+            intensity={profile.tier === 'high' ? 0.78 : 0.58}
+            luminanceThreshold={0.36}
+            luminanceSmoothing={0.45}
+            kernelSize={profile.tier === 'high' ? KernelSize.LARGE : KernelSize.MEDIUM}
+            mipmapBlur
+          />
+          <Vignette offset={0.28} darkness={0.72} blendFunction={BlendFunction.NORMAL} />
+        </EffectComposer>
+      )}
+    </Canvas>
+  )
+}
