@@ -23,8 +23,10 @@ export type SceneScheme = {
   fieldAlpha: number
   fieldSize: number
 
-  latticeOpacity: number
-  latticeRim: number
+  /** Body alpha, rim strength and saturation lift of the hero object. */
+  objectOpacity: number
+  objectRim: number
+  objectVibrance: number
 
   terrainBlending: Blending
   terrainOpacity: number
@@ -45,8 +47,9 @@ const DARK: SceneScheme = {
   fieldAlpha: 1,
   fieldSize: 21,
 
-  latticeOpacity: 0.72,
-  latticeRim: 0.38,
+  objectOpacity: 0.95,
+  objectRim: 0.62,
+  objectVibrance: 1.38,
 
 
   terrainBlending: AdditiveBlending,
@@ -60,8 +63,8 @@ const LIGHT: SceneScheme = {
   clear: new Color('#F7F8FB'),
   // The core stays a dark object — that is what gives light mode its weight.
   deep: new Color('#0A1026'),
-  accent: new Color('#2B52D8'),
-  signal: new Color('#0083A8'),
+  accent: new Color('#3A63F0'),
+  signal: new Color('#00B8E0'),
   brand: new Color('#B5820F'),
   // Rim darkens instead of lighting up, so cube edges still read.
   rim: new Color('#0B1020'),
@@ -70,12 +73,13 @@ const LIGHT: SceneScheme = {
   fieldAlpha: 0.5,
   fieldSize: 17,
 
-  latticeOpacity: 0.9,
-  latticeRim: 0.3,
+  objectOpacity: 1,
+  objectRim: 0.52,
+  objectVibrance: 1.75,
 
 
   terrainBlending: NormalBlending,
-  terrainOpacity: 0.55,
+  terrainOpacity: 0.85,
 
   bloomIntensity: 0.22,
   bloomThreshold: 0.72,

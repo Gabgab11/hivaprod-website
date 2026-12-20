@@ -192,10 +192,10 @@
     .scrim-closing {
       background: linear-gradient(
         95deg,
-        rgb(var(--scrim-rgb)) 6%,
-        rgb(var(--scrim-rgb) / 0.86) 34%,
-        rgb(var(--scrim-rgb) / 0.42) 62%,
-        rgb(var(--scrim-rgb) / 0.25)
+        rgb(var(--scrim-rgb) / 0.92) 4%,
+        rgb(var(--scrim-rgb) / 0.74) 32%,
+        rgb(var(--scrim-rgb) / 0.4) 62%,
+        rgb(var(--scrim-rgb) / 0.22)
       );
     }
   }
@@ -280,6 +280,144 @@
     );
     -webkit-mask-image: radial-gradient(closest-side, transparent 48%, #000 56%, #000 72%, transparent 84%);
     mask-image: radial-gradient(closest-side, transparent 48%, #000 56%, #000 72%, transparent 84%);
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Footer plan drawing — the closing tower, drawn flat.
+   * ---------------------------------------------------------------- */
+  .plan-sheet {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+  }
+
+  .plan-drawing {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-content);
+    opacity: calc(var(--plan-ink) * 0.3);
+  }
+
+  .plan-drawing line,
+  .plan-drawing rect,
+  .plan-drawing circle,
+  .plan-drawing path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .plan-drawing text {
+    fill: currentColor;
+    stroke: none;
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    opacity: 0.75;
+  }
+
+  /* Chain line, the way a column grid is actually drawn. */
+  .plan-grid line {
+    opacity: 0.3;
+    stroke-dasharray: 22 6 2 6;
+  }
+
+  .plan-bubble circle {
+    opacity: 0.45;
+  }
+
+  .plan-column rect {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0.45;
+  }
+
+  .plan-plate rect {
+    opacity: 0.55;
+  }
+
+  .plan-plate-primary rect {
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    opacity: 0.85;
+  }
+
+  .plan-plate text {
+    font-size: 10px;
+    opacity: 0.55;
+  }
+
+  .plan-hatch-line {
+    stroke: currentColor;
+    stroke-width: 0.7;
+    opacity: 0.5;
+  }
+
+  .plan-core rect {
+    opacity: 0.6;
+  }
+
+  .plan-core text,
+  .plan-detail text {
+    font-size: 10px;
+  }
+
+  .plan-detail path,
+  .plan-detail line {
+    opacity: 0.5;
+  }
+
+  .plan-dim line {
+    opacity: 0.45;
+  }
+
+  .plan-dim text {
+    font-size: 10px;
+    opacity: 0.6;
+  }
+
+  .plan-north circle {
+    opacity: 0.4;
+  }
+
+  .plan-north path {
+    fill: var(--color-signal);
+    stroke: none;
+    opacity: 0.7;
+  }
+
+  /* The same survey band that climbs the tower, read across the sheet. */
+  .plan-sweep {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 38%,
+      color-mix(in oklab, var(--color-signal) 10%, transparent) 50%,
+      transparent 62%
+    );
+    animation: plan-sweep 18s linear infinite;
+  }
+
+  @keyframes plan-sweep {
+    from {
+      transform: translate3d(-55%, 0, 0);
+    }
+    to {
+      transform: translate3d(55%, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plan-sweep {
+      animation: none;
+      opacity: 0.35;
+    }
   }
 }
 

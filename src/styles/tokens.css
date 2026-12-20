@@ -148,6 +148,8 @@
   /* How hard the WebGL scenes glow. Light mode needs much less. */
   --glow: 1;
   --grain-opacity: 0.035;
+  /* Strength of the footer's plan drawing. */
+  --plan-ink: 0.5;
 }
 
 /* ---------------------------------------------------------------------------
@@ -183,6 +185,7 @@
 
   --glow: 0.3;
   --grain-opacity: 0.02;
+  --plan-ink: 0.62;
 }
 
 /* ===========================================================================

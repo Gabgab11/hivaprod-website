@@ -1,4 +1,5 @@
 import { Logo } from '../components/Logo'
+import { PlanDrawing } from '../components/PlanDrawing'
 import { navLinks, site, socials } from '../data/site'
 import { capabilities } from '../data/capabilities'
 import { projects } from '../data/projects'
@@ -52,8 +53,14 @@ export function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="relative border-t border-line bg-base">
-      <div className="shell py-20">
+    <footer className="relative isolate overflow-hidden border-t border-line bg-base">
+      {/* The closing tower, drawn flat: the page ends on its own drawings. */}
+      <div aria-hidden="true" className="plan-sheet -z-10">
+        <PlanDrawing />
+        <div className="plan-sweep" />
+      </div>
+
+      <div className="shell relative py-20">
         <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-16">
           <div>
             <Logo className="text-content" />
