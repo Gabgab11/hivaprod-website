@@ -9,7 +9,7 @@ export function Contact() {
     <section
       id="contact"
       aria-label="Start a conversation"
-      className="grain relative isolate flex min-h-svh items-center overflow-hidden border-t border-hairline bg-ink py-[clamp(6rem,16vh,11rem)]"
+      className="grain relative isolate flex min-h-svh items-center overflow-hidden border-t border-line bg-base py-[clamp(6rem,16vh,11rem)]"
     >
       <div
         className="absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent_0%,#000_14%,#000_84%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_14%,#000_84%,transparent_100%)]"
@@ -19,25 +19,25 @@ export function Contact() {
       {/* Keeps the closing copy readable over the structure. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(8,9,13,0.9),rgba(8,9,13,0.5)_45%,rgba(8,9,13,0.85))] lg:bg-[linear-gradient(95deg,#08090D_6%,rgba(8,9,13,0.86)_34%,rgba(8,9,13,0.42)_62%,rgba(8,9,13,0.25))]"
+        className="scrim-closing absolute inset-0 -z-10"
       />
 
       <div className="shell relative">
         <div className="flex items-center gap-4">
-          <span className="h-1.5 w-1.5 rounded-full bg-cyan shadow-glow-cyan" />
+          <span className="h-1.5 w-1.5 rounded-full bg-signal glow-signal" />
           <span className="eyebrow">Start a conversation</span>
         </div>
 
         <Reveal
           as="h2"
-          className="mt-10 max-w-[13ch] font-display text-[clamp(2.75rem,9vw,7.5rem)] leading-[0.9] text-chalk"
+          className="mt-10 max-w-[13ch] font-display text-[clamp(2.75rem,9vw,7.5rem)] leading-[0.9] text-content"
           stagger={0.04}
         >
           Have an ambitious idea? Let&rsquo;s make it real.
         </Reveal>
 
         <FadeUp delay={0.1} className="mt-10">
-          <p className="max-w-[48ch] text-[clamp(1rem,1.6vw,1.1875rem)] leading-[1.7] text-mute">
+          <p className="max-w-[48ch] text-[clamp(1rem,1.6vw,1.1875rem)] leading-[1.7] text-muted">
             We partner with businesses and ambitious founders to turn complex challenges
             into meaningful digital products.
           </p>
@@ -49,7 +49,7 @@ export function Contact() {
             <a
               href={`mailto:${site.email}`}
               data-cursor="hover"
-              className="border-b border-chalk/20 pb-1 font-display text-[1.0625rem] text-chalk/80 transition-colors duration-500 hover:border-cyan hover:text-cyan"
+              className="border-b border-content/20 pb-1 font-display text-[1.0625rem] text-content/80 transition-colors duration-500 hover:border-signal hover:text-signal"
             >
               {site.email}
             </a>

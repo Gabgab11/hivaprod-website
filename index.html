@@ -1,9 +1,30 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#08090D" />
+
+<!-- Resolve the theme before first paint so there is no flash. -->
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem('hivaprod-theme')
+      var theme =
+        stored === 'light' || stored === 'dark'
+          ? stored
+          : window.matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark'
+      document.documentElement.dataset.theme = theme
+      document
+        .querySelector('meta[name="theme-color"]')
+        .setAttribute('content', theme === 'light' ? '#F7F8FB' : '#08090D')
+    } catch (e) {
+      document.documentElement.dataset.theme = 'dark'
+    }
+  })()
+</script>
 
 <title>Hivaprod Technologies — We engineer what's next.</title>
 <meta name="description" content="Hivaprod Technologies is an independent technology and digital innovation studio. We turn ambitious ideas into intelligent digital products, powerful platforms, and technology that moves businesses forward. Home of G-ventZ." />
@@ -23,7 +44,11 @@
 <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Space Grotesk + Inter: Hivaprod. Bricolage Grotesque + Manrope: the
+     G-ventZ case study, which renders in the product's own type. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" />
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" /></noscript>
 
 <script type="application/ld+json">
 {

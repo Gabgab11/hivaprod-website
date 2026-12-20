@@ -11,13 +11,16 @@ import {
 } from 'three'
 import { latticeFragmentShader, latticeVertexShader } from './shaders/lattice'
 import { buildFormations } from './formations'
-import { palette } from './palette'
+import { getScheme, lerpAmount, lerpColors } from './scheme'
 import { damp, smoothPointer } from '../lib/pointer'
+import { DAMP } from '../lib/motion'
+import type { ResolvedTheme } from '../lib/theme'
 
 type LatticeProps = {
   count: number
   morphRef: React.RefObject<number>
   paused: boolean
+  theme: ResolvedTheme
 }
 
 /**
@@ -26,9 +29,10 @@ type LatticeProps = {
  * InstancedMesh: every transform is computed in the vertex shader, so a
  * per-instance matrix would be dead weight uploaded each frame.
  */
-export function Lattice({ count, morphRef, paused }: LatticeProps) {
+export function Lattice({ count, morphRef, paused, theme }: LatticeProps) {
   const groupRef = useRef<Group>(null)
   const pointerWorld = useRef(new Vector3())
+  const scheme = getScheme(theme)
 
   const { geometry, boxGeometry } = useMemo(() => {
     const { mark, shell, constellation, seeds, scales } = buildFormations(count)
@@ -59,11 +63,15 @@ export function Lattice({ count, morphRef, paused }: LatticeProps) {
       uMorph: { value: 0 },
       uScatter: { value: 0.12 },
       uOpacity: { value: 0 },
+      uRim: { value: 0 },
       uPointer: { value: new Vector3(0, 0, 0) },
-      uColorBlue: { value: palette.blue.clone() },
-      uColorCyan: { value: palette.cyan.clone() },
-      uColorAmber: { value: palette.amber.clone() },
+      uColorBlue: { value: scheme.accent.clone() },
+      uColorCyan: { value: scheme.signal.clone() },
+      uColorAmber: { value: scheme.brand.clone() },
+      uRimColor: { value: scheme.rim.clone() },
     }),
+    // Built once; theme changes are eased in useFrame instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
@@ -92,14 +100,27 @@ export function Lattice({ count, morphRef, paused }: LatticeProps) {
     if (paused) return
     const delta = Math.min(rawDelta, 1 / 20)
     uniforms.uTime.value += delta
-    uniforms.uOpacity.value = damp(uniforms.uOpacity.value, 0.72, 1.1, delta)
+
+    const tint = lerpAmount(2.2, delta)
+    lerpColors(
+      [
+        [uniforms.uColorBlue, scheme.accent],
+        [uniforms.uColorCyan, scheme.signal],
+        [uniforms.uColorAmber, scheme.brand],
+        [uniforms.uRimColor, scheme.rim],
+      ],
+      tint,
+    )
+
+    uniforms.uOpacity.value = damp(uniforms.uOpacity.value, scheme.latticeOpacity, DAMP.slow, delta)
+    uniforms.uRim.value = damp(uniforms.uRim.value, scheme.latticeRim, DAMP.slow, delta)
 
     const morph = morphRef.current ?? 0
-    uniforms.uMorph.value = damp(uniforms.uMorph.value, morph, 3.2, delta)
+    uniforms.uMorph.value = damp(uniforms.uMorph.value, morph, DAMP.morph, delta)
 
     // 1 while the lattice is holding the Hivaprod mark, 0 away from it.
     const markness = 1 - Math.min(Math.abs(morph - 1) / 0.45, 1)
-    uniforms.uScatter.value = damp(uniforms.uScatter.value, 0.12 - markness * 0.1, 3, delta)
+    uniforms.uScatter.value = damp(uniforms.uScatter.value, 0.12 - markness * 0.1, DAMP.morph, delta)
 
     // Project the cursor onto the plane the lattice occupies.
     pointerWorld.current.set(smoothPointer.x * 5.2, smoothPointer.y * 3.2, 1.4)

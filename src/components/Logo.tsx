@@ -19,7 +19,7 @@ export function Logo({ className = '', withWordmark = true }: LogoProps) {
           <rect x="228" y="114" width="100" height="100" rx="18" />
           <rect x="228" y="228" width="100" height="100" rx="18" />
         </g>
-        <rect x="114" y="114" width="100" height="100" rx="18" fill="var(--color-amber)" />
+        <rect x="114" y="114" width="100" height="100" rx="18" fill="var(--color-brand)" />
       </svg>
       {withWordmark && (
         <span className="font-display text-[0.95rem] font-600 tracking-[-0.02em]">

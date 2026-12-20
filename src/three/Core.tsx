@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import {
-  AdditiveBlending,
-  BackSide,
-  IcosahedronGeometry,
-  Mesh,
-  ShaderMaterial,
-  Vector3,
-} from 'three'
+import { IcosahedronGeometry, Mesh, ShaderMaterial, Vector3 } from 'three'
 import { coreFragmentShader, coreVertexShader } from './shaders/core'
-import { palette } from './palette'
+import { getScheme, lerpAmount, lerpColors, type SceneScheme } from './scheme'
 import { damp, smoothPointer } from '../lib/pointer'
+import { DAMP } from '../lib/motion'
 import type { Tier } from '../lib/useDeviceTier'
+import type { ResolvedTheme } from '../lib/theme'
 
 /** The vertex shader is the expensive part, so detail scales with the tier. */
 const DETAIL: Record<Tier, number> = { high: 28, mid: 18, low: 12 }
@@ -47,12 +42,14 @@ type CoreProps = {
   /** 0 at the top of the page, 2 once the lattice has fully dispersed. */
   morphRef: React.RefObject<number>
   paused: boolean
+  theme: ResolvedTheme
 }
 
-export function Core({ tier, morphRef, paused }: CoreProps) {
+export function Core({ tier, morphRef, paused, theme }: CoreProps) {
   const meshRef = useRef<Mesh>(null)
   const haloRef = useRef<Mesh>(null)
   const pointerTarget = useRef(new Vector3(0, 0, 1))
+  const scheme: SceneScheme = getScheme(theme)
 
   const geometry = useMemo(() => new IcosahedronGeometry(1.15, DETAIL[tier]), [tier])
   const haloGeometry = useMemo(() => new IcosahedronGeometry(1.95, 5), [])
@@ -60,26 +57,30 @@ export function Core({ tier, morphRef, paused }: CoreProps) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uAmplitude: { value: 0.0 },
+      uAmplitude: { value: 0 },
       uFrequency: { value: 0.95 },
-      uPointerPush: { value: 0.0 },
+      uPointerPush: { value: 0 },
       uPointer: { value: new Vector3(0, 0, 1) },
       uMorph: { value: 1 },
       uEnergy: { value: 0 },
-      uColorDeep: { value: palette.navy.clone().multiplyScalar(0.55) },
-      uColorBlue: { value: palette.blue.clone() },
-      uColorCyan: { value: palette.cyan.clone() },
-      uColorAmber: { value: palette.amber.clone() },
+      uRim: { value: 0 },
+      uColorDeep: { value: scheme.deep.clone() },
+      uColorBlue: { value: scheme.accent.clone() },
+      uColorCyan: { value: scheme.signal.clone() },
+      uColorAmber: { value: scheme.brand.clone() },
     }),
+    // Built once; theme changes are eased in useFrame instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
   const haloUniforms = useMemo(
     () => ({
-      uInner: { value: palette.blue.clone().multiplyScalar(0.25) },
-      uOuter: { value: palette.cyan.clone() },
+      uInner: { value: scheme.accent.clone().multiplyScalar(0.25) },
+      uOuter: { value: scheme.signal.clone() },
       uStrength: { value: 0 },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
@@ -101,11 +102,18 @@ export function Core({ tier, morphRef, paused }: CoreProps) {
         uniforms: haloUniforms,
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
-        side: BackSide,
+        blending: scheme.haloBlending,
+        side: 1, // BackSide
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [haloUniforms],
   )
+
+  // Blending can't be tweened, so it switches outright while the colours ease.
+  useEffect(() => {
+    haloMaterial.blending = scheme.haloBlending
+    haloMaterial.needsUpdate = true
+  }, [haloMaterial, scheme.haloBlending])
 
   useEffect(
     () => () => {
@@ -122,36 +130,52 @@ export function Core({ tier, morphRef, paused }: CoreProps) {
     const delta = Math.min(rawDelta, 1 / 20)
     uniforms.uTime.value += delta
 
+    const tint = lerpAmount(2.2, delta)
+    lerpColors(
+      [
+        [uniforms.uColorDeep, scheme.deep],
+        [uniforms.uColorBlue, scheme.accent],
+        [uniforms.uColorCyan, scheme.signal],
+        [uniforms.uColorAmber, scheme.brand],
+        [haloUniforms.uOuter, scheme.signal],
+      ],
+      tint,
+    )
+    haloUniforms.uInner.value.lerp(scheme.accent.clone().multiplyScalar(0.25), tint)
+
     // Entrance: the surface swells into life over the first second.
     uniforms.uAmplitude.value = damp(uniforms.uAmplitude.value, 0.4, 1.6, delta)
-    uniforms.uEnergy.value = damp(uniforms.uEnergy.value, 0.5, 1.1, delta)
+    uniforms.uEnergy.value = damp(uniforms.uEnergy.value, scheme.coreEnergy, DAMP.slow, delta)
+    uniforms.uRim.value = damp(uniforms.uRim.value, scheme.coreRim, DAMP.slow, delta)
+
     pointerTarget.current.set(smoothPointer.x, smoothPointer.y, 0.85).normalize()
     uniforms.uPointer.value.copy(pointerTarget.current)
     uniforms.uPointerPush.value = damp(uniforms.uPointerPush.value, 0.22, 3, delta)
 
     const morph = morphRef.current ?? 0
     const markness = 1 - Math.min(Math.abs(morph - 1) / 0.5, 1)
+
     // The halo is a hard disc at small scale, so it fades out on the mark.
     haloUniforms.uStrength.value = damp(
       haloUniforms.uStrength.value,
-      0.4 * (1 - markness),
+      scheme.haloStrength * (1 - markness),
       2.4,
       delta,
     )
 
     // Creases sharpen as the lattice collapses onto the mark.
-    uniforms.uMorph.value = damp(uniforms.uMorph.value, markness, 3, delta)
+    uniforms.uMorph.value = damp(uniforms.uMorph.value, markness, DAMP.morph, delta)
 
     const mesh = meshRef.current
     if (mesh) {
       mesh.rotation.y += delta * 0.085
-      mesh.rotation.x = damp(mesh.rotation.x, smoothPointer.y * 0.22, 2.4, delta)
-      mesh.rotation.z = damp(mesh.rotation.z, smoothPointer.x * -0.12, 2.4, delta)
-      // Shrink into the mark's amber core, then fade out entirely as the
-      // lattice disperses.
+      mesh.rotation.x = damp(mesh.rotation.x, smoothPointer.y * 0.22, DAMP.camera, delta)
+      mesh.rotation.z = damp(mesh.rotation.z, smoothPointer.x * -0.12, DAMP.camera, delta)
+
+      // Shrink into the mark's amber core, then fade out as it disperses.
       const disperse = Math.min(Math.max((morph - 1.35) / 0.65, 0), 1)
       const target = (1 - markness * 0.66) * (1 - disperse)
-      const s = damp(mesh.scale.x, target, 3.5, delta)
+      const s = damp(mesh.scale.x, target, 3.2, delta)
       mesh.scale.setScalar(s)
       haloRef.current?.scale.setScalar(s)
     }

@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
 import { ButtonLink } from '../components/Ui'
 import { useReducedMotion } from '../lib/useReducedMotion'
+import { EASE_OUT_EXPO as EASE } from '../lib/motion'
 
-const EASE = [0.16, 1, 0.3, 1] as const
 
 const HEADLINE = ['We engineer', "what's next."]
 
@@ -46,7 +46,7 @@ export function Hero({ ready }: { ready: boolean }) {
                 initial="hidden"
                 animate={show}
                 className={`block will-change-transform ${
-                  lineIndex === 1 ? 'text-gradient' : 'text-chalk'
+                  lineIndex === 1 ? 'text-gradient' : 'text-content'
                 }`}
               >
                 {line}
@@ -64,7 +64,7 @@ export function Hero({ ready }: { ready: boolean }) {
           animate={show}
           className="flex flex-col gap-9 lg:flex-row lg:items-end lg:justify-between lg:gap-16"
         >
-          <p className="max-w-[54ch] text-[clamp(1rem,1.6vw,1.1875rem)] leading-[1.7] text-mute">
+          <p className="max-w-[54ch] text-[clamp(1rem,1.6vw,1.1875rem)] leading-[1.7] text-muted">
             We turn ambitious ideas into intelligent digital products, powerful platforms,
             and technology that moves businesses forward.
           </p>
@@ -88,10 +88,10 @@ export function Hero({ ready }: { ready: boolean }) {
         aria-hidden="true"
         className="shell mt-12 flex items-center gap-4"
       >
-        <span className="relative h-10 w-px overflow-hidden bg-chalk/12">
+        <span className="relative h-10 w-px overflow-hidden bg-content/12">
           {!reducedMotion && (
             <motion.span
-              className="absolute inset-x-0 top-0 h-4 bg-cyan"
+              className="absolute inset-x-0 top-0 h-4 bg-signal"
               animate={{ y: ['-100%', '280%'] }}
               transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
             />

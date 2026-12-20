@@ -23,8 +23,8 @@ export function ButtonLink({
     'group relative inline-flex items-center gap-2.5 overflow-hidden rounded-full px-6 py-3.5 text-[0.9375rem] font-500 transition-colors duration-500'
   const styles =
     variant === 'solid'
-      ? 'bg-chalk text-ink hover:text-ink'
-      : 'border border-chalk/18 text-chalk hover:border-cyan/60'
+      ? 'bg-content text-base hover:text-base'
+      : 'border border-content/18 text-content hover:border-signal/60'
 
   return (
     <Magnetic strength={10}>
@@ -44,7 +44,7 @@ export function ButtonLink({
         {variant === 'solid' && (
           <span
             aria-hidden="true"
-            className="absolute inset-0 -z-10 translate-y-full bg-linear-to-r from-cyan to-blue transition-transform duration-600 ease-[var(--ease-out-expo)] group-hover:translate-y-0"
+            className="absolute inset-0 -z-10 translate-y-full bg-linear-to-r from-signal to-accent transition-transform duration-600 ease-[var(--ease-out-expo)] group-hover:translate-y-0"
           />
         )}
         <span className="relative">{children}</span>
@@ -82,7 +82,7 @@ export function SectionHeader({
   return (
     <header className={className}>
       <div className="flex items-center gap-4">
-        <span className="h-1.5 w-1.5 rounded-full bg-cyan shadow-glow-cyan" />
+        <span className="h-1.5 w-1.5 rounded-full bg-signal glow-signal" />
         <span className="eyebrow">{eyebrow}</span>
       </div>
       <div className="rule mt-5 mb-10" />
@@ -95,14 +95,14 @@ export function SectionHeader({
       >
         <Reveal
           as="h2"
-          className="max-w-[18ch] font-display text-[clamp(2.25rem,6vw,4.75rem)] text-chalk"
+          className="max-w-[18ch] font-display text-[clamp(2.25rem,6vw,4.75rem)] text-content"
         >
           {title}
         </Reveal>
         {lead && (
           <Reveal
             as="p"
-            className="max-w-[46ch] text-[1.0625rem] leading-[1.65] text-mute lg:pb-2"
+            className="max-w-[46ch] text-[1.0625rem] leading-[1.65] text-muted lg:pb-2"
             stagger={0.012}
           >
             {lead}

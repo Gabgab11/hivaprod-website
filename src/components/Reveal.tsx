@@ -1,8 +1,7 @@
 import { motion, type Variants } from 'framer-motion'
 import type { ElementType, ReactNode } from 'react'
 import { useReducedMotion } from '../lib/useReducedMotion'
-
-const EASE = [0.16, 1, 0.3, 1] as const
+import { EASE_OUT_EXPO as EASE } from '../lib/motion'
 
 const container: Variants = {
   hidden: {},
@@ -13,7 +12,7 @@ const container: Variants = {
 
 const word: Variants = {
   hidden: { y: '110%', opacity: 0 },
-  visible: { y: '0%', opacity: 1, transition: { duration: 0.85, ease: EASE } },
+  visible: { y: '0%', opacity: 1, transition: { duration: 1.05, ease: EASE } },
 }
 
 type RevealProps = {
@@ -85,7 +84,7 @@ export function FadeUp({ children, className = '', delay = 0, distance = 26 }: F
       initial={{ opacity: 0, y: distance }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-      transition={{ duration: 0.9, delay, ease: EASE }}
+      transition={{ duration: 1, delay, ease: EASE }}
     >
       {children}
     </motion.div>

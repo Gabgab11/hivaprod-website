@@ -34,7 +34,7 @@ export function Approach() {
           start: 'top top',
           end: () => `+=${distance() + window.innerHeight * 0.4}`,
           pin: true,
-          scrub: 0.75,
+          scrub: 1.1,
           invalidateOnRefresh: true,
           anticipatePin: 1,
         },
@@ -46,7 +46,12 @@ export function Approach() {
         {
           scaleX: 1,
           ease: 'none',
-          scrollTrigger: { trigger: section, start: 'top top', end: () => `+=${distance()}`, scrub: true },
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: () => `+=${distance()}`,
+            scrub: 1.1,
+          },
         },
       )
 
@@ -65,7 +70,7 @@ export function Approach() {
               containerAnimation: tween,
               start: 'left 88%',
               end: 'left 52%',
-              scrub: true,
+              scrub: 0.9,
             },
           },
         ),
@@ -92,7 +97,7 @@ export function Approach() {
       id="approach"
       aria-label="Our approach"
       ref={sectionRef}
-      className="relative overflow-hidden border-t border-hairline bg-ink py-[clamp(6rem,14vh,10rem)] lg:py-0"
+      className="relative overflow-hidden border-t border-line bg-base py-[clamp(6rem,14vh,10rem)] lg:py-0"
     >
       <div className="lg:flex lg:h-svh lg:flex-col lg:justify-center lg:py-20">
         <div className="shell">
@@ -108,11 +113,11 @@ export function Approach() {
           {/* connecting line */}
           <div
             aria-hidden="true"
-            className="absolute left-0 right-0 top-5 hidden h-px bg-chalk/10 lg:block"
+            className="absolute left-0 right-0 top-5 hidden h-px bg-content/10 lg:block"
           >
             <span
               ref={lineRef}
-              className="block h-full origin-left bg-linear-to-r from-cyan via-blue to-amber"
+              className="block h-full origin-left bg-linear-to-r from-signal via-accent to-brand"
             />
           </div>
 
@@ -127,20 +132,20 @@ export function Approach() {
                 className="group relative flex flex-col lg:w-[22rem] lg:shrink-0"
               >
                 <div className="flex items-center gap-5">
-                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-ink font-display text-[0.6875rem] tabular-nums text-cyan">
+                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-base font-display text-[0.6875rem] tabular-nums text-signal">
                     {phase.index}
                   </span>
-                  <span className="h-px flex-1 bg-chalk/10 lg:hidden" />
+                  <span className="h-px flex-1 bg-content/10 lg:hidden" />
                 </div>
 
                 <div
                   data-phase-body
-                  className="mt-7 rounded-2xl border border-hairline bg-linear-to-b from-chalk/4 to-transparent p-7 transition-colors duration-600 group-hover:border-cyan/30"
+                  className="mt-7 rounded-2xl border border-line bg-linear-to-b from-content/4 to-transparent p-7 transition-colors duration-600 group-hover:border-signal/30"
                 >
-                  <h3 className="font-display text-[clamp(1.5rem,2.6vw,2.125rem)] text-chalk">
+                  <h3 className="font-display text-[clamp(1.5rem,2.6vw,2.125rem)] text-content">
                     {phase.title}
                   </h3>
-                  <p className="mt-4 text-[0.9375rem] leading-[1.7] text-mute">{phase.body}</p>
+                  <p className="mt-4 text-[0.9375rem] leading-[1.7] text-muted">{phase.body}</p>
                 </div>
               </li>
             ))}

@@ -72,6 +72,8 @@ precision mediump float;
 uniform vec3 uColorBlue;
 uniform vec3 uColorCyan;
 uniform vec3 uColorAmber;
+uniform vec3 uRimColor;
+uniform float uRim;
 uniform float uOpacity;
 
 varying float vSeed;
@@ -81,7 +83,7 @@ varying float vDepth;
 
 void main() {
   vec3 color = mix(uColorBlue * 0.55, uColorCyan, smoothstep(0.1, 0.9, vSeed));
-  color += vec3(1.0) * pow(vRim, 2.0) * 0.38;
+  color += uRimColor * pow(vRim, 2.0) * uRim;
   color = mix(color, uColorAmber * 1.15, vAmber);
 
   // Distance haze: far cubes sink into the background.

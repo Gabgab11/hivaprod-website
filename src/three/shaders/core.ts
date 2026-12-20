@@ -83,6 +83,7 @@ uniform vec3  uColorCyan;
 uniform vec3  uColorAmber;
 uniform float uAmplitude;
 uniform float uEnergy;
+uniform float uRim;
 
 varying vec3 vWorldNormal;
 varying vec3 vViewPosition;
@@ -126,7 +127,7 @@ void main() {
   color += mix(uColorCyan, uColorAmber, smoothstep(0.2, 0.9, height)) * vein * 2.0 * uEnergy;
 
   // Rim light carries the brand amber at grazing angles.
-  color += mix(uColorCyan, uColorAmber, 0.3) * fresnel * 0.95;
+  color += mix(uColorCyan, uColorAmber, 0.3) * fresnel * uRim;
 
   color += vec3(1.0) * specKey * 0.55;
   color += uColorBlue * specFill * 0.35;

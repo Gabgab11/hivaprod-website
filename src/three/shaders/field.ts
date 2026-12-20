@@ -55,6 +55,7 @@ precision mediump float;
 uniform vec3 uColorBlue;
 uniform vec3 uColorCyan;
 uniform vec3 uColorAmber;
+uniform float uAlpha;
 
 varying float vTint;
 varying float vFade;
@@ -66,7 +67,7 @@ void main() {
 
   // Soft core + wide halo, so additive blending reads as glow not dots.
   float core = smoothstep(0.5, 0.0, d);
-  float alpha = pow(core, 2.4) * vFade;
+  float alpha = pow(core, 2.4) * vFade * uAlpha;
 
   vec3 color = mix(uColorBlue, uColorCyan, smoothstep(0.0, 0.7, vTint));
   color = mix(color, uColorAmber, smoothstep(0.88, 1.0, vTint));

@@ -39,7 +39,7 @@ function FooterLink({
             scrollTo(href)
           }
         }}
-        className="text-sm text-mute transition-colors duration-400 hover:text-chalk"
+        className="text-sm text-muted transition-colors duration-400 hover:text-content"
       >
         {children}
       </a>
@@ -52,12 +52,12 @@ export function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="relative border-t border-hairline bg-ink">
+    <footer className="relative border-t border-line bg-base">
       <div className="shell py-20">
         <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-16">
           <div>
-            <Logo className="text-chalk" />
-            <p className="mt-6 max-w-[34ch] text-sm leading-[1.75] text-mute">
+            <Logo className="text-content" />
+            <p className="mt-6 max-w-[34ch] text-sm leading-[1.75] text-muted">
               {site.legalName} is an independent technology and digital innovation studio.
               We engineer digital products, platforms and intelligent systems — and we
               build products of our own.
@@ -65,7 +65,7 @@ export function Footer() {
             <a
               href={`mailto:${site.email}`}
               data-cursor="hover"
-              className="mt-7 inline-block border-b border-chalk/20 pb-1 text-sm text-chalk transition-colors duration-500 hover:border-cyan hover:text-cyan"
+              className="mt-7 inline-block border-b border-content/20 pb-1 text-sm text-content transition-colors duration-500 hover:border-signal hover:text-signal"
             >
               {site.email}
             </a>
@@ -108,7 +108,7 @@ export function Footer() {
 
         <div className="rule mt-20" />
 
-        <div className="mt-8 flex flex-col gap-4 text-xs text-mute sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             &copy; {year} {site.legalName}. All rights reserved.
           </p>

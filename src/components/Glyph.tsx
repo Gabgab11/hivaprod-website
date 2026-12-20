@@ -27,7 +27,7 @@ export function Glyph({ kind, active }: GlyphProps) {
       viewBox="0 0 120 120"
       aria-hidden="true"
       className={`h-full w-full transition-colors duration-700 ${
-        active ? 'text-cyan' : 'text-chalk/30'
+        active ? 'text-signal' : 'text-content/30'
       }`}
     >
       {kind === 'lattice' && (

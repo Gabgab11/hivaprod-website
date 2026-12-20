@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   ShaderMaterial,
@@ -11,19 +10,23 @@ import {
 } from 'three'
 import { fieldFragmentShader, fieldVertexShader } from './shaders/field'
 import { buildField } from './formations'
-import { palette } from './palette'
+import { getScheme, lerpAmount, lerpColors } from './scheme'
 import { damp, scroll, smoothPointer } from '../lib/pointer'
+import { DAMP } from '../lib/motion'
+import type { ResolvedTheme } from '../lib/theme'
 
 type FieldProps = {
   count: number
   paused: boolean
+  theme: ResolvedTheme
   /** Scroll-driven vertical parallax. Off for scenes that aren't the hero. */
   lift?: boolean
 }
 
 /** Atmospheric motes advected through a curl-noise flow field. */
-export function Field({ count, paused, lift = true }: FieldProps) {
+export function Field({ count, paused, theme, lift = true }: FieldProps) {
   const dpr = useThree((state) => state.viewport.dpr)
+  const scheme = getScheme(theme)
 
   const geometry = useMemo(() => {
     const { positions, seeds, scales, tints } = buildField(count)
@@ -39,15 +42,18 @@ export function Field({ count, paused, lift = true }: FieldProps) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uSize: { value: 21 },
+      uSize: { value: scheme.fieldSize },
+      uAlpha: { value: 0 },
       uPixelRatio: { value: 1 },
       uSpread: { value: 2.6 },
       uScrollLift: { value: 0 },
       uPointer: { value: new Vector2(0, 0) },
-      uColorBlue: { value: palette.blue.clone() },
-      uColorCyan: { value: palette.cyan.clone() },
-      uColorAmber: { value: palette.amber.clone() },
+      uColorBlue: { value: scheme.accent.clone() },
+      uColorCyan: { value: scheme.signal.clone() },
+      uColorAmber: { value: scheme.brand.clone() },
     }),
+    // Built once; theme changes are eased in useFrame instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
 
@@ -59,10 +65,18 @@ export function Field({ count, paused, lift = true }: FieldProps) {
         uniforms,
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
+        blending: scheme.fieldBlending,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [uniforms],
   )
+
+  // Additive light over a light ground clips to white, so the blend mode
+  // itself is part of the theme.
+  useEffect(() => {
+    material.blending = scheme.fieldBlending
+    material.needsUpdate = true
+  }, [material, scheme.fieldBlending])
 
   useEffect(() => {
     uniforms.uPixelRatio.value = dpr
@@ -80,6 +94,19 @@ export function Field({ count, paused, lift = true }: FieldProps) {
     if (paused) return
     const delta = Math.min(rawDelta, 1 / 20)
     uniforms.uTime.value += delta
+
+    const tint = lerpAmount(2.2, delta)
+    lerpColors(
+      [
+        [uniforms.uColorBlue, scheme.accent],
+        [uniforms.uColorCyan, scheme.signal],
+        [uniforms.uColorAmber, scheme.brand],
+      ],
+      tint,
+    )
+    uniforms.uAlpha.value = damp(uniforms.uAlpha.value, scheme.fieldAlpha, DAMP.slow, delta)
+    uniforms.uSize.value = damp(uniforms.uSize.value, scheme.fieldSize, DAMP.slow, delta)
+
     uniforms.uPointer.value.set(smoothPointer.x, smoothPointer.y)
     // Scrolling drags the whole field downward — the parallax that sells depth.
     uniforms.uScrollLift.value = damp(

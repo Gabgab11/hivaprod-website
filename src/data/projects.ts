@@ -19,11 +19,24 @@ export type ProjectScreen = {
   rows: readonly MockRow[]
 }
 
+/** One of G-ventZ's drawn event cards. */
+export type EventTicketSpec = {
+  shape: 'ticket' | 'badge' | 'pill' | 'folder'
+  /** \n splits into two lines, as the product does. */
+  title: string
+  meta: string
+  tone: 'coral' | 'sun' | 'mint' | 'sky' | 'rose' | 'lilac' | 'paper'
+}
+
 export type Project = {
   id: string
   name: string
-  /** Rendered as "G-vent" + accented "Z" when true. */
-  wordmarkAccentLast?: boolean
+  /**
+   * Render the case study in the product's own design system. `gventz`
+   * scopes it to the .gv token set — Bricolage Grotesque / Manrope, their
+   * surfaces, radii and gold accent.
+   */
+  brand: 'hivaprod' | 'gventz'
   category: string
   status: string
   statement: string
@@ -32,6 +45,8 @@ export type Project = {
   /** What Hivaprod actually engineered. No metrics, no claims. */
   built: readonly string[]
   screens: readonly ProjectScreen[]
+  /** Optional decorative cards drawn in the product's own card language. */
+  tickets?: readonly EventTicketSpec[]
 }
 
 /**
@@ -42,7 +57,7 @@ export const projects: readonly Project[] = [
   {
     id: 'gventz',
     name: 'G-ventZ',
-    wordmarkAccentLast: true,
+    brand: 'gventz',
     category: 'Product Engineering / Event Technology',
     status: 'Live',
     statement: 'Every celebration, one place.',
@@ -114,6 +129,12 @@ export const projects: readonly Project[] = [
           { title: 'Quincea\u00f1era', meta: 'Mexico City' },
         ],
       },
+    ],
+    // The tones and card shapes are G-ventZ's own.
+    tickets: [
+      { shape: 'ticket', title: 'Traditional\nEngagement', meta: 'Enugu · Sat', tone: 'lilac' },
+      { shape: 'pill', title: 'Outdooring', meta: 'Accra', tone: 'mint' },
+      { shape: 'badge', title: 'Owambe', meta: 'Lagos', tone: 'sun' },
     ],
   },
 ]

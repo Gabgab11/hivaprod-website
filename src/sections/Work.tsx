@@ -1,25 +1,60 @@
-import { motion, useReducedMotion as useFramerReducedMotion, useScroll, useTransform } from 'framer-motion'
+import {
+  motion,
+  useReducedMotion as useFramerReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { SectionHeader } from '../components/Ui'
 import { FadeUp, Reveal } from '../components/Reveal'
 import { Magnetic } from '../components/Magnetic'
 import { ProductMock } from '../components/ProductMock'
+import { GventzMark } from '../components/GventzMark'
+import { EventTicket } from '../components/EventTicket'
 import { projects, type Project } from '../data/projects'
-
-const EASE = [0.16, 1, 0.3, 1] as const
+import { EASE_OUT_EXPO as EASE } from '../lib/motion'
 const AUTOPLAY_MS = 4200
 
+/** A project is set in its own type, not ours. */
 function Wordmark({ project }: { project: Project }) {
-  if (!project.wordmarkAccentLast) {
-    return <span className="font-display">{project.name}</span>
-  }
-  const head = project.name.slice(0, -1)
-  const tail = project.name.slice(-1)
+  if (project.brand === 'gventz') return <GventzMark />
   return (
-    <span className="font-display">
-      {head}
-      <span className="text-amber">{tail}</span>
+    <span className="font-display text-[clamp(2rem,4.4vw,3.25rem)] leading-none tracking-[-0.04em]">
+      {project.name}
     </span>
+  )
+}
+
+/**
+ * Decorative event cards, drawn in G-ventZ's own card shapes and tones.
+ * Purely atmospheric, so they are hidden from assistive tech via the stage.
+ */
+function TicketCluster({ project }: { project: Project }) {
+  if (!project.tickets?.length) return null
+  const [a, b, c] = project.tickets
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
+      {a && (
+        <EventTicket
+          spec={a}
+          className="absolute -left-40 top-2 w-[9.5rem] -rotate-6 drop-shadow-xl"
+        />
+      )}
+      {b && (
+        <EventTicket
+          spec={b}
+          className="absolute left-10 bottom-44 w-[8.5rem] rotate-3 drop-shadow-xl"
+        />
+      )}
+      {c && (
+        <EventTicket
+          spec={c}
+          className="absolute -right-4 top-10 w-[5rem] rotate-12 drop-shadow-xl"
+        />
+      )}
+    </div>
   )
 }
 
@@ -33,8 +68,19 @@ function CaseStudy({ project }: { project: Project }) {
     target: stageRef,
     offset: ['start end', 'end start'],
   })
-  const stageY = useTransform(scrollYProgress, [0, 1], [34, -34])
-  const phoneY = useTransform(scrollYProgress, [0, 1], [72, -72])
+  /*
+   * Spring the raw progress before mapping it. Scroll arrives in discrete
+   * jumps; springing it first is what turns the parallax from stepped into
+   * continuous, and it costs one extra motion value.
+   */
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 26,
+    mass: 0.6,
+    restDelta: 0.0005,
+  })
+  const stageY = useTransform(progress, [0, 1], [34, -34])
+  const phoneY = useTransform(progress, [0, 1], [72, -72])
 
   useEffect(() => {
     if (paused || reducedMotion) return
@@ -70,45 +116,51 @@ function CaseStudy({ project }: { project: Project }) {
         {/* ---- the story ---------------------------------------------- */}
         <div>
           <FadeUp>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-hairline px-3 py-1.5 text-[0.6875rem] font-500 text-mute">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber shadow-glow-cyan" />
+            <div className={`flex flex-wrap items-center gap-3 ${project.brand === 'gventz' ? 'gv' : ''}`}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[0.6875rem] font-500 text-muted">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    background:
+                      project.brand === 'gventz' ? 'var(--gv-accent)' : 'var(--color-brand)',
+                  }}
+                />
                 {project.status}
               </span>
-              <span className="text-[0.6875rem] uppercase tracking-[0.18em] text-mute">
+              <span className="text-[0.6875rem] uppercase tracking-[0.18em] text-muted">
                 {project.category}
               </span>
             </div>
           </FadeUp>
 
           <FadeUp delay={0.06}>
-            <p className="mt-8 text-[clamp(2rem,4.4vw,3.25rem)] leading-none tracking-[-0.04em]">
+            <p className={`mt-8 ${project.brand === 'gventz' ? 'gv' : ''}`}>
               <Wordmark project={project} />
             </p>
           </FadeUp>
 
           <Reveal
             as="h3"
-            className="mt-6 max-w-[16ch] font-display text-[clamp(1.5rem,3.1vw,2.5rem)] leading-[1.05] text-chalk"
+            className="mt-6 max-w-[16ch] font-display text-[clamp(1.5rem,3.1vw,2.5rem)] leading-[1.05] text-content"
             stagger={0.035}
           >
             {project.statement}
           </Reveal>
 
           <FadeUp delay={0.1}>
-            <p className="mt-6 max-w-[46ch] text-[1.0625rem] leading-[1.7] text-mute">
+            <p className="mt-6 max-w-[46ch] text-[1.0625rem] leading-[1.7] text-muted">
               {project.description}
             </p>
           </FadeUp>
 
           <FadeUp delay={0.16}>
-            <ul className="mt-10 border-t border-hairline">
+            <ul className="mt-10 border-t border-line">
               {project.built.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-4 border-b border-hairline py-3.5 text-sm leading-relaxed text-chalk/75"
+                  className="flex items-start gap-4 border-b border-line py-3.5 text-sm leading-relaxed text-content/75"
                 >
-                  <span className="mt-2 h-px w-4 shrink-0 bg-cyan/70" />
+                  <span className="mt-2 h-px w-4 shrink-0 bg-signal/70" />
                   {item}
                 </li>
               ))}
@@ -122,7 +174,7 @@ function CaseStudy({ project }: { project: Project }) {
                 target="_blank"
                 rel="noreferrer"
                 data-cursor="hover"
-                className="group mt-10 inline-flex items-center gap-3 border-b border-chalk/25 pb-2 font-display text-[1.0625rem] text-chalk transition-colors duration-500 hover:border-cyan hover:text-cyan"
+                className="group mt-10 inline-flex items-center gap-3 border-b border-content/25 pb-2 font-display text-[1.0625rem] text-content transition-colors duration-500 hover:border-signal hover:text-signal"
               >
                 Visit the live product
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true"
@@ -140,18 +192,20 @@ function CaseStudy({ project }: { project: Project }) {
           ref={stageRef}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          className="relative"
+          className={`relative ${project.brand === 'gventz' ? 'gv' : ''}`}
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -inset-y-10 rounded-[3rem] bg-[radial-gradient(60%_60%_at_60%_40%,rgba(56,107,255,0.22),transparent_70%)] blur-xl"
+            className="stage-halo pointer-events-none absolute inset-x-0 -inset-y-10 rounded-[3rem] blur-xl"
           />
+          <TicketCluster project={project} />
 
           {/* Phone-sized screens: one frame at a time. Layering the mockups
               only works once there is room for them to overlap. */}
           <div className="sm:hidden">
             <ProductMock
               screen={active}
+              brand={project.brand}
               className={active.frame === 'mobile' ? 'mx-auto w-[15rem]' : 'w-full'}
             />
           </div>
@@ -163,7 +217,7 @@ function CaseStudy({ project }: { project: Project }) {
                 active.frame === 'mobile' ? 'opacity-55' : 'opacity-100'
               }`}
             >
-              <ProductMock screen={stageScreen} className="w-full lg:w-[85%]" />
+              <ProductMock screen={stageScreen} brand={project.brand} className="w-full lg:w-[85%]" />
             </motion.div>
 
             <motion.div
@@ -176,7 +230,7 @@ function CaseStudy({ project }: { project: Project }) {
                 active.frame === 'mobile' ? 'scale-110' : 'scale-100'
               }`}
             >
-              <ProductMock screen={phoneScreen} />
+              <ProductMock screen={phoneScreen} brand={project.brand} />
             </motion.div>
           </div>
 
@@ -196,17 +250,17 @@ function CaseStudy({ project }: { project: Project }) {
                   aria-selected={selected}
                   onClick={() => setIndex(screenIndex)}
                   data-cursor="hover"
-                  className={`relative overflow-hidden rounded-full border px-4 py-2 text-[0.75rem] font-500 transition-colors duration-500 ${
+                  className={`relative overflow-hidden rounded-full border px-4 py-2 text-[0.75rem] font-500 transition-colors duration-[var(--dur-3)] ${
                     selected
-                      ? 'border-cyan/50 text-chalk'
-                      : 'border-hairline text-mute hover:text-chalk'
+                      ? 'border-signal/50 text-content'
+                      : 'border-line text-muted hover:text-content'
                   }`}
                 >
                   {selected && !reducedMotion && !paused && (
                     <motion.span
                       key={`${screen.id}-${index}`}
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 bg-cyan/12"
+                      className="absolute inset-y-0 left-0 bg-signal/12"
                       initial={{ width: '0%' }}
                       animate={{ width: '100%' }}
                       transition={{ duration: AUTOPLAY_MS / 1000, ease: 'linear' }}
@@ -229,7 +283,7 @@ export function Work() {
     <section
       id="work"
       aria-label="Selected work"
-      className="relative border-t border-hairline bg-linear-to-b from-navy/55 to-ink py-[clamp(6rem,14vh,10rem)]"
+      className="relative border-t border-line bg-linear-to-b from-raised/55 to-base py-[clamp(6rem,14vh,10rem)]"
     >
       <div className="shell">
         <SectionHeader
@@ -245,14 +299,14 @@ export function Work() {
         </div>
 
         <FadeUp className="mt-28">
-          <div className="flex flex-col gap-6 rounded-2xl border border-dashed border-chalk/12 px-8 py-10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-6 rounded-2xl border border-dashed border-content/12 px-8 py-10 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="eyebrow">Next</p>
-              <p className="mt-3 font-display text-[1.375rem] text-chalk/70">
+              <p className="mt-3 font-display text-[1.375rem] text-content/70">
                 The next product is in engineering.
               </p>
             </div>
-            <p className="max-w-[34ch] text-sm leading-relaxed text-mute">
+            <p className="max-w-[34ch] text-sm leading-relaxed text-muted">
               We build our own products alongside client work. When the next one is ready,
               it will appear here.
             </p>

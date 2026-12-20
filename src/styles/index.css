@@ -1,35 +1,46 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 /* ---------------------------------------------------------------------------
-   Hivaprod design system
-   Dark cinematic base (per brief) with the Hivaprod amber retained as the
-   signature brand accent alongside electric blue / neon cyan.
---------------------------------------------------------------------------- */
-@theme {
-  --color-ink: #08090D;
-  --color-navy: #0B1020;
-  --color-navy-600: #121a31;
-  --color-blue: #386BFF;
-  --color-cyan: #00D9FF;
-  --color-amber: #F6C458;
-  --color-chalk: #F5F7FA;
-  --color-mute: #858B98;
-  --color-hairline: rgba(245, 247, 250, 0.10);
+   Token bridge.
+   `@theme inline` keeps the var() reference in the generated CSS instead of
+   flattening it to a value, which is what lets a single [data-theme] flip
+   restyle the whole site without rebuilding any class.
+------------------------------------------------------------------------- */
+@theme inline {
+  --color-base: var(--color-base);
+  --color-raised: var(--color-raised);
+  --color-raised-2: var(--color-raised-2);
+  --color-sunken: var(--color-sunken);
+  --color-content: var(--color-content);
+  --color-content-strong: var(--color-content-strong);
+  --color-muted: var(--color-muted);
+  --color-line: var(--color-line);
+  --color-line-2: var(--color-line-2);
+  --color-accent: var(--color-accent);
+  --color-signal: var(--color-signal);
+  --color-brand: var(--color-brand);
+  --color-brand-text: var(--color-brand-text);
+  --color-inverse: var(--color-inverse);
+  --color-on-inverse: var(--color-on-inverse);
 
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
 
-  --shadow-glow-blue: 0 0 60px -12px rgba(56, 107, 255, 0.55);
-  --shadow-glow-cyan: 0 0 60px -12px rgba(0, 217, 255, 0.45);
+  --ease-out-expo: var(--ease-out-expo);
+  --ease-out-quart: var(--ease-out-quart);
+  --ease-in-out-quint: var(--ease-in-out-quint);
+  --ease-soft: var(--ease-soft);
 }
 
 @layer base {
   :root {
-    color-scheme: dark;
-    /* Driven by Lenis; sections read it for scroll-linked styling. */
     --scroll-progress: 0;
   }
 
@@ -37,10 +48,10 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    scrollbar-color: var(--color-navy-600) var(--color-ink);
-    /* clip, not hidden: it stops sideways overflow without creating a
-       scroll container, which would break the sticky hero canvas. */
+    /* clip, not hidden: stops sideways overflow without creating a scroll
+       container, which would break the sticky hero canvas. */
     overflow-x: clip;
+    scrollbar-color: var(--color-raised-2) var(--color-base);
   }
 
   /* Lenis drives scrolling; native smooth scroll would fight it. */
@@ -50,94 +61,335 @@
 
   body {
     margin: 0;
-    background: var(--color-ink);
-    color: var(--color-chalk);
+    background: var(--color-base);
+    color: var(--color-content);
     font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.6;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+    /* Theme flip: colour crossfades, nothing moves. */
+    transition:
+      background-color var(--dur-4) var(--ease-soft),
+      color var(--dur-4) var(--ease-soft);
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 0.95;
+    letter-spacing: var(--tracking-heading);
+    line-height: var(--leading-heading);
     text-wrap: balance;
   }
 
   p { text-wrap: pretty; }
-
   a { color: inherit; text-decoration: none; }
 
-  ::selection { background: var(--color-amber); color: var(--color-ink); }
+  ::selection {
+    background: var(--color-brand);
+    background-color: color-mix(in oklab, var(--color-brand) 85%, transparent);
+    color: #08090D;
+  }
 
   :focus-visible {
-    outline: 2px solid var(--color-cyan);
+    outline: 2px solid var(--color-signal);
     outline-offset: 3px;
     border-radius: 2px;
   }
 
   canvas { display: block; touch-action: pan-y; }
+
+  /* Hide the OS cursor only where the custom light replaces it. */
+  html[data-cursor-light='on'],
+  html[data-cursor-light='on'] a,
+  html[data-cursor-light='on'] button {
+    cursor: none;
+  }
 }
 
 @layer components {
   .shell {
     width: 100%;
-    max-width: 88rem;
+    max-width: var(--content-max);
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 4vw, 4.5rem);
+    padding-inline: var(--gutter);
   }
 
-  /* Editorial eyebrow used to open every section. */
+  .section-y { padding-block: var(--section-y); }
+
   .eyebrow {
     font-family: var(--font-display);
-    font-size: 0.6875rem;
+    font-size: var(--text-eyebrow);
     font-weight: 500;
-    letter-spacing: 0.22em;
+    letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
-    color: var(--color-mute);
+    color: var(--color-muted);
   }
 
-  .hairline { border-color: var(--color-hairline); }
-
-  /* Thin luminous divider, brightest at the left edge. */
   .rule {
     height: 1px;
     background: linear-gradient(
       90deg,
-      rgba(0, 217, 255, 0.5) 0%,
-      rgba(56, 107, 255, 0.22) 22%,
-      rgba(245, 247, 250, 0.08) 55%,
+      color-mix(in oklab, var(--color-signal) 55%, transparent) 0%,
+      color-mix(in oklab, var(--color-accent) 28%, transparent) 22%,
+      var(--color-line) 55%,
       transparent 100%
     );
   }
 
   .text-gradient {
-    background: linear-gradient(104deg, var(--color-chalk) 18%, #b9c6ff 52%, var(--color-cyan) 92%);
+    background: linear-gradient(
+      104deg,
+      var(--color-content) 18%,
+      color-mix(in oklab, var(--color-accent) 55%, var(--color-content)) 52%,
+      var(--color-signal) 92%
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+
+  /* --- Scrims -----------------------------------------------------------
+     Theme-aware, so the hero type keeps its contrast in both modes.      */
+  .scrim-hero {
+    background: linear-gradient(
+      to top,
+      rgb(var(--scrim-rgb)) 8%,
+      rgb(var(--scrim-rgb) / 0.92) 38%,
+      rgb(var(--scrim-rgb) / 0.55) 62%,
+      rgb(var(--scrim-rgb) / 0.12) 86%,
+      transparent 100%
+    );
+  }
+
+  @media (width >= 1024px) {
+    .scrim-hero {
+      background: linear-gradient(
+        100deg,
+        rgb(var(--scrim-rgb)) 4%,
+        rgb(var(--scrim-rgb) / 0.88) 22%,
+        rgb(var(--scrim-rgb) / 0.3) 48%,
+        transparent 70%
+      );
+    }
+  }
+
+  .scrim-bottom {
+    background: linear-gradient(to top, rgb(var(--scrim-rgb)), transparent);
+  }
+
+  .scrim-closing {
+    background: linear-gradient(
+      to top,
+      rgb(var(--scrim-rgb) / 0.9),
+      rgb(var(--scrim-rgb) / 0.5) 45%,
+      rgb(var(--scrim-rgb) / 0.85)
+    );
+  }
+
+  @media (width >= 1024px) {
+    .scrim-closing {
+      background: linear-gradient(
+        95deg,
+        rgb(var(--scrim-rgb)) 6%,
+        rgb(var(--scrim-rgb) / 0.86) 34%,
+        rgb(var(--scrim-rgb) / 0.42) 62%,
+        rgb(var(--scrim-rgb) / 0.25)
+      );
+    }
+  }
+
+  /* --- Cursor light ------------------------------------------------------
+     No outline anywhere: both layers are pure radial falloff, so the
+     pointer reads as a light source over the page.                       */
+  .cursor-core {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--color-content) 95%, transparent) 0%,
+      color-mix(in oklab, var(--color-signal) 70%, transparent) 42%,
+      transparent 100%
+    );
+    transition: background var(--dur-3) var(--ease-soft);
+  }
+
+  .cursor-core[data-hot='true'] {
+    background: radial-gradient(
+      closest-side,
+      var(--color-signal) 0%,
+      color-mix(in oklab, var(--color-signal) 60%, transparent) 46%,
+      transparent 100%
+    );
+  }
+
+  .cursor-halo {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--color-accent) 32%, transparent) 0%,
+      color-mix(in oklab, var(--color-signal) 16%, transparent) 38%,
+      transparent 72%
+    );
+    filter: blur(6px);
+    transition: background var(--dur-3) var(--ease-soft);
+  }
+
+  .cursor-halo[data-hot='true'] {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--color-signal) 42%, transparent) 0%,
+      color-mix(in oklab, var(--color-accent) 22%, transparent) 42%,
+      transparent 74%
+    );
+  }
+
+  /* Soft pool of accent light behind a product mockup. */
+  .stage-halo {
+    background: radial-gradient(
+      60% 60% at 60% 40%,
+      color-mix(in oklab, var(--color-accent) calc(24% * var(--glow)), transparent),
+      transparent 70%
+    );
+  }
+
+  /* --- Static fallbacks (no WebGL / reduced motion) ---------------------- */
+  .aurora-hero {
+    background: radial-gradient(
+      60% 50% at 50% 42%,
+      color-mix(in oklab, var(--color-accent) 30%, transparent) 0%,
+      rgb(var(--scrim-rgb) / 0.65) 48%,
+      rgb(var(--scrim-rgb)) 78%
+    );
+  }
+
+  .aurora-closing {
+    background: radial-gradient(
+      70% 60% at 50% 100%,
+      color-mix(in oklab, var(--color-signal) 22%, transparent) 0%,
+      rgb(var(--scrim-rgb) / 0.5) 45%,
+      transparent 75%
+    );
+  }
+
+  .aurora-ring {
+    background: conic-gradient(
+      from 210deg,
+      color-mix(in oklab, var(--color-signal) 42%, transparent),
+      color-mix(in oklab, var(--color-accent) 18%, transparent) 35%,
+      color-mix(in oklab, var(--color-brand) 26%, transparent) 62%,
+      color-mix(in oklab, var(--color-signal) 42%, transparent)
+    );
+    -webkit-mask-image: radial-gradient(closest-side, transparent 48%, #000 56%, #000 72%, transparent 84%);
+    mask-image: radial-gradient(closest-side, transparent 48%, #000 56%, #000 72%, transparent 84%);
+  }
 }
 
 @layer utilities {
-  /* Film grain: kills banding across the large dark gradients. */
+  /* Film grain: kills banding across the large flat surfaces. */
   .grain::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: var(--grain-opacity);
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  .mask-fade-b {
-    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  .glow-accent {
+    box-shadow: 0 0 60px -12px color-mix(in oklab, var(--color-accent) calc(55% * var(--glow)), transparent);
+  }
+
+  .glow-signal {
+    box-shadow: 0 0 60px -12px color-mix(in oklab, var(--color-signal) calc(45% * var(--glow)), transparent);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   G-ventZ scope. The case study switches typeface and surface entirely —
+   this is the product's own system, not ours.
+------------------------------------------------------------------------- */
+@layer components {
+  .gv {
+    font-family: var(--gv-sans);
+    color: var(--gv-text);
+  }
+
+  .gv-display {
+    font-family: var(--gv-display);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .gv-surface {
+    background: var(--gv-surface);
+    border: 1px solid var(--gv-line);
+  }
+
+  /* --- G-ventZ mockup chrome -------------------------------------------
+     Mirrors the product's own surfaces, radii and type so the case study
+     shows G-ventZ rather than a Hivaprod-coloured impression of it.     */
+  .gv-mock {
+    background: var(--gv-surface);
+    border: 1px solid var(--gv-line);
+    color: var(--gv-text);
+    box-shadow: 0 24px 64px rgb(0 0 0 / calc(0.4 * var(--glow)));
+  }
+
+  .gv-mock-browser { border-radius: var(--gv-radius-lg); }
+  .gv-mock-phone { border-radius: var(--gv-radius-xl); }
+
+  .gv-mock-chrome {
+    border-bottom: 1px solid var(--gv-line);
+    color: var(--gv-muted);
+  }
+
+  .gv-url {
+    background: var(--gv-surface-raised);
+    border-radius: var(--gv-radius-sm);
+    color: var(--gv-muted);
+  }
+
+  .gv-chip {
+    border-radius: var(--gv-radius-full, 999px);
+    border: 1px solid var(--gv-line);
+    color: var(--gv-muted);
+  }
+
+  .gv-chip-active {
+    background: var(--gv-accent);
+    border-color: var(--gv-accent);
+    color: var(--gv-on-accent);
+  }
+
+  .gv-row {
+    background: var(--gv-surface-raised);
+    border: 1px solid var(--gv-line);
+    border-radius: var(--gv-radius-md);
+    color: var(--gv-text-soft);
+  }
+
+  .gv-row-accent {
+    border-color: color-mix(in oklab, var(--gv-accent) 55%, transparent);
+    background: color-mix(in oklab, var(--gv-accent) 12%, var(--gv-surface-raised));
+  }
+
+  .gv-swatch {
+    background: color-mix(in oklab, var(--gv-sky) 45%, var(--gv-surface-raised));
+    border-radius: var(--gv-radius-sm);
+  }
+  .gv-swatch-accent { background: var(--gv-accent); }
+
+  .gv-panel {
+    background: var(--gv-bg);
+    border: 1px solid var(--gv-line);
+    border-radius: var(--gv-radius-xl);
+  }
+
+  .gv-gradient-text {
+    background: var(--gv-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 
@@ -146,5 +398,6 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

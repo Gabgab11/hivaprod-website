@@ -62,15 +62,26 @@ export function Preloader({ onDone }: { onDone: () => void }) {
 
     const timeline = gsap.timeline({
       onComplete: () => {
-        document.documentElement.style.overflow = ''
         setHidden(true)
-        onDone()
       },
     })
     timeline
       .to(barRef.current, { scaleX: 1, duration: 0.35, ease: 'power2.out' })
       .to('[data-preloader-fade]', { opacity: 0, y: -14, duration: 0.5, ease: 'power2.in' }, '-=0.1')
-      .to(root, { yPercent: -100, duration: 1.05, ease: 'expo.inOut' }, '-=0.15')
+      .to(root, {
+        yPercent: -100,
+        duration: 1.15,
+        ease: 'expo.inOut',
+        onStart: () => {
+          /*
+           * Release the page and start the hero as the curtain begins to
+           * lift, not after. The headline is then already in motion when it
+           * is uncovered, which is what removes the beat of dead air.
+           */
+          document.documentElement.style.overflow = ''
+          onDone()
+        },
+      }, '-=0.15')
 
     return () => {
       timeline.kill()
@@ -85,28 +96,28 @@ export function Preloader({ onDone }: { onDone: () => void }) {
       role="status"
       aria-live="polite"
       aria-label="Loading Hivaprod Technologies"
-      className="fixed inset-0 z-[100] flex flex-col justify-between bg-ink px-6 py-8 sm:px-10 sm:py-12"
+      className="fixed inset-0 z-[100] flex flex-col justify-between bg-base px-6 py-8 sm:px-10 sm:py-12"
     >
       <div data-preloader-fade className="flex items-center justify-between">
-        <Logo className="text-chalk" />
+        <Logo className="text-content" />
         <span className="eyebrow">Technology &amp; digital innovation</span>
       </div>
 
       <div data-preloader-fade className="flex items-end justify-between gap-8">
-        <p className="max-w-md font-display text-[clamp(1.75rem,5vw,3.25rem)] leading-[0.95] text-chalk">
+        <p className="max-w-md font-display text-[clamp(1.75rem,5vw,3.25rem)] leading-[0.95] text-content">
           We engineer
           <br />
           what&rsquo;s next.
         </p>
-        <span className="font-display text-[clamp(2.5rem,9vw,6rem)] leading-none tabular-nums text-chalk/85">
+        <span className="font-display text-[clamp(2.5rem,9vw,6rem)] leading-none tabular-nums text-content/85">
           {String(Math.round(progress)).padStart(3, '0')}
         </span>
       </div>
 
-      <div className="relative h-px w-full bg-chalk/12">
+      <div className="relative h-px w-full bg-content/12">
         <div
           ref={barRef}
-          className="absolute inset-y-0 left-0 w-full origin-left bg-linear-to-r from-blue to-cyan"
+          className="absolute inset-y-0 left-0 w-full origin-left bg-linear-to-r from-accent to-signal"
           style={{ transform: `scaleX(${progress / 100})` }}
         />
       </div>

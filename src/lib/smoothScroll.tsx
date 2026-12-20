@@ -68,13 +68,19 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (reducedMotion) return
 
+    /*
+     * `lerp` rather than `duration`: a fixed-duration ease restarts on every
+     * wheel tick, which is what makes scrolling feel like it is catching up
+     * with you. A constant catch-up rate stays continuous under repeated
+     * input, which is the difference between smooth and laggy.
+     */
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t: number) => 1 - Math.pow(1 - t, 3),
+      lerp: 0.085,
+      wheelMultiplier: 1,
       smoothWheel: true,
       // Native momentum on touch beats anything we can simulate.
       syncTouch: false,
-      touchMultiplier: 1.6,
+      touchMultiplier: 1.5,
     })
     lenisRef.current = lenis
 
@@ -93,6 +99,9 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     const tick = (time: number) => lenis.raf(time * 1000)
     gsap.ticker.add(tick)
     gsap.ticker.lagSmoothing(0)
+    // A pinned section re-measuring on every mobile URL-bar nudge causes a
+    // visible jump mid-scroll.
+    ScrollTrigger.config({ ignoreMobileResize: true })
 
     setApi({
       scrollTo: (target) => lenis.scrollTo(target, { offset: -8, duration: 1.4 }),

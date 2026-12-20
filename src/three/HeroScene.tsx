@@ -6,9 +6,11 @@ import { Core } from './Core'
 import { Lattice } from './Lattice'
 import { Field } from './Field'
 import { CameraRig } from './CameraRig'
-import { palette } from './palette'
+import { SceneBackground } from './SceneBackground'
+import { getScheme } from './scheme'
 import { scroll } from '../lib/pointer'
 import type { DeviceProfile } from '../lib/useDeviceTier'
+import type { ResolvedTheme } from '../lib/theme'
 
 const INSTANCES: Record<DeviceProfile['tier'], number> = {
   high: 1400,
@@ -45,13 +47,15 @@ type HeroSceneProps = {
   profile: DeviceProfile
   /** True while the tab is hidden or the scene has scrolled out of view. */
   paused: boolean
+  theme: ResolvedTheme
 }
 
 /**
  * The hero environment. The whole scene is one lazily-imported chunk so the
  * first paint never waits on three.js.
  */
-export default function HeroScene({ profile, paused }: HeroSceneProps) {
+export default function HeroScene({ profile, paused, theme }: HeroSceneProps) {
+  const scheme = getScheme(theme)
   const morphRef = useRef(0)
   const rafRef = useRef(0)
 
@@ -65,12 +69,16 @@ export default function HeroScene({ profile, paused }: HeroSceneProps) {
       const unit = window.innerHeight || 1
       const t = Math.max(scroll.y / unit, 0)
 
-      let morph: number
-      if (t < 0.78) morph = t / 0.78                       // shell -> mark
-      else if (t < 1.3) morph = 1                          // hold the mark
-      else morph = 1 + Math.min((t - 1.3) / 0.7, 1)        // mark -> dispersal
+      let raw: number
+      if (t < 0.78) raw = t / 0.78                       // shell -> mark
+      else if (t < 1.3) raw = 1                          // hold the mark
+      else raw = 1 + Math.min((t - 1.3) / 0.7, 1)        // mark -> dispersal
 
-      morphRef.current = morph
+      // Ease each leg so the formation glides in and out of its plateau
+      // instead of arriving at a constant rate and stopping dead.
+      const leg = raw <= 1 ? raw : raw - 1
+      const eased = leg * leg * (3 - 2 * leg)
+      morphRef.current = raw <= 1 ? eased : 1 + eased
       rafRef.current = requestAnimationFrame(update)
     }
     rafRef.current = requestAnimationFrame(update)
@@ -90,27 +98,37 @@ export default function HeroScene({ profile, paused }: HeroSceneProps) {
       }}
       camera={{ fov: 42, near: 0.1, far: 90, position: [0, 0, 9.2] }}
       onCreated={({ gl, scene }) => {
-        gl.setClearColor(palette.ink, 1)
+        gl.setClearColor(scheme.clear, 1)
         scene.background = null
       }}
     >
+      <SceneBackground theme={theme} />
       <CameraRig paused={paused} />
       <Composition>
-        <Core tier={profile.tier} morphRef={morphRef} paused={paused} />
-        <Lattice count={INSTANCES[profile.tier]} morphRef={morphRef} paused={paused} />
+        <Core tier={profile.tier} morphRef={morphRef} paused={paused} theme={theme} />
+        <Lattice
+          count={INSTANCES[profile.tier]}
+          morphRef={morphRef}
+          paused={paused}
+          theme={theme}
+        />
       </Composition>
-      <Field count={PARTICLES[profile.tier]} paused={paused} />
+      <Field count={PARTICLES[profile.tier]} paused={paused} theme={theme} />
 
       {profile.postprocessing && (
         <EffectComposer enableNormalPass={false} multisampling={0}>
           <Bloom
-            intensity={profile.tier === 'high' ? 0.78 : 0.58}
-            luminanceThreshold={0.36}
+            intensity={scheme.bloomIntensity * (profile.tier === 'high' ? 1 : 0.75)}
+            luminanceThreshold={scheme.bloomThreshold}
             luminanceSmoothing={0.45}
             kernelSize={profile.tier === 'high' ? KernelSize.LARGE : KernelSize.MEDIUM}
             mipmapBlur
           />
-          <Vignette offset={0.28} darkness={0.72} blendFunction={BlendFunction.NORMAL} />
+          <Vignette
+            offset={0.28}
+            darkness={theme === 'light' ? 0.28 : 0.72}
+            blendFunction={BlendFunction.NORMAL}
+          />
         </EffectComposer>
       )}
     </Canvas>
