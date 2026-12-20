@@ -11,7 +11,7 @@ import type { ResolvedTheme } from '../lib/theme'
  */
 export type SceneScheme = {
   clear: Color
-  /** Core body base colour, deepest part of the surface. */
+  /** Deepest body colour, used where a surface falls away from the light. */
   deep: Color
   accent: Color
   signal: Color
@@ -25,11 +25,6 @@ export type SceneScheme = {
 
   latticeOpacity: number
   latticeRim: number
-
-  coreEnergy: number
-  coreRim: number
-  haloStrength: number
-  haloBlending: Blending
 
   terrainBlending: Blending
   terrainOpacity: number
@@ -53,10 +48,6 @@ const DARK: SceneScheme = {
   latticeOpacity: 0.72,
   latticeRim: 0.38,
 
-  coreEnergy: 0.5,
-  coreRim: 0.95,
-  haloStrength: 0.4,
-  haloBlending: AdditiveBlending,
 
   terrainBlending: AdditiveBlending,
   terrainOpacity: 0.7,
@@ -82,10 +73,6 @@ const LIGHT: SceneScheme = {
   latticeOpacity: 0.9,
   latticeRim: 0.3,
 
-  coreEnergy: 0.28,
-  coreRim: 0.42,
-  haloStrength: 0.16,
-  haloBlending: NormalBlending,
 
   terrainBlending: NormalBlending,
   terrainOpacity: 0.55,

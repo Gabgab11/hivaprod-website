@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, KernelSize } from 'postprocessing'
-import { Core } from './Core'
 import { Lattice } from './Lattice'
+import { Armature } from './Armature'
 import { Field } from './Field'
 import { CameraRig } from './CameraRig'
 import { SceneBackground } from './SceneBackground'
@@ -18,14 +18,15 @@ const INSTANCES: Record<DeviceProfile['tier'], number> = {
   low: 450,
 }
 
+// Deliberately sparse. The subject is the assembly, not a starfield.
 const PARTICLES: Record<DeviceProfile['tier'], number> = {
-  high: 4200,
-  mid: 1800,
-  low: 800,
+  high: 1500,
+  mid: 750,
+  low: 380,
 }
 
 /**
- * Keeps the core and its lattice off the headline. On a wide screen they sit
+ * Keeps the assembly off the headline. On a wide screen they sit
  * in the upper right, opposite the type; on a narrow one they move up and
  * shrink so the copy below still has room.
  */
@@ -35,8 +36,8 @@ function Composition({ children }: { children: ReactNode }) {
 
   return (
     <group
-      position={wide ? [2.6, 0.5, -0.8] : [0, 2.55, -1.1]}
-      scale={wide ? 0.78 : 0.46}
+      position={wide ? [2.72, 0.5, -0.8] : [0, 2.6, -1.1]}
+      scale={wide ? 0.68 : 0.4}
     >
       {children}
     </group>
@@ -105,13 +106,13 @@ export default function HeroScene({ profile, paused, theme }: HeroSceneProps) {
       <SceneBackground theme={theme} />
       <CameraRig paused={paused} />
       <Composition>
-        <Core tier={profile.tier} morphRef={morphRef} paused={paused} theme={theme} />
         <Lattice
           count={INSTANCES[profile.tier]}
           morphRef={morphRef}
           paused={paused}
           theme={theme}
         />
+        <Armature morphRef={morphRef} paused={paused} theme={theme} />
       </Composition>
       <Field count={PARTICLES[profile.tier]} paused={paused} theme={theme} />
 

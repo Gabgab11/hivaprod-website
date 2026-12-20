@@ -45,7 +45,7 @@ function TicketCluster({ project }: { project: Project }) {
       {b && (
         <EventTicket
           spec={b}
-          className="absolute left-10 bottom-44 w-[8.5rem] rotate-3 drop-shadow-xl"
+          className="absolute bottom-20 left-10 w-[8.5rem] rotate-3 drop-shadow-xl"
         />
       )}
       {c && (

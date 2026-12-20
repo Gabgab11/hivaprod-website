@@ -7,60 +7,71 @@ import {
   BufferGeometry,
   DoubleSide,
   Group,
-  PlaneGeometry,
   ShaderMaterial,
   Sphere,
   Vector2,
   Vector3,
-  WireframeGeometry,
 } from 'three'
 import {
+  frameFragmentShader,
   nodeFragmentShader,
   nodeVertexShader,
-  terrainFragmentShader,
-  terrainVertexShader,
-} from './shaders/terrain'
+  slabFragmentShader,
+  structureVertexShader,
+} from './shaders/structure'
+import { buildStructure } from './tower'
 import { Field } from './Field'
 import { SceneBackground } from './SceneBackground'
 import { getScheme, lerpAmount, lerpColors } from './scheme'
-import { damp, dampPointer, scroll, smoothPointer } from '../lib/pointer'
+import { damp, dampPointer, smoothPointer } from '../lib/pointer'
 import { DAMP } from '../lib/motion'
 import type { DeviceProfile } from '../lib/useDeviceTier'
 import type { ResolvedTheme } from '../lib/theme'
 
-const SEGMENTS: Record<DeviceProfile['tier'], number> = { high: 72, mid: 44, low: 28 }
+const FLOORS: Record<DeviceProfile['tier'], number> = { high: 30, mid: 20, low: 13 }
 
 const CLOSING_PARTICLES: Record<DeviceProfile['tier'], number> = {
-  high: 2200,
-  mid: 1100,
-  low: 500,
+  high: 1600,
+  mid: 900,
+  low: 420,
 }
 
+/** Storeys per second once the section is on screen. */
+const BUILD_RATE = 0.42
+
+type Pack = { positions: Float32Array; levels: Float32Array; seeds: Float32Array }
+
+function toGeometry(pack: Pack, radius: number): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(pack.positions, 3))
+  geometry.setAttribute('aLevel', new BufferAttribute(pack.levels, 1))
+  geometry.setAttribute('aSeed', new BufferAttribute(pack.seeds, 1))
+  // Vertices are raised in the shader, so an automatic bounds pass is wrong.
+  geometry.boundingSphere = new Sphere(new Vector3(), radius)
+  return geometry
+}
+
+/** Section G's structure: a building cluster assembling itself. */
 function Structure({ profile, theme }: { profile: DeviceProfile; theme: ResolvedTheme }) {
   const groupRef = useRef<Group>(null)
   const scheme = getScheme(theme)
   const dpr = useThree((state) => state.viewport.dpr)
-  const segments = SEGMENTS[profile.tier]
 
-  const { lineGeometry, nodeGeometry, planeGeometry } = useMemo(() => {
-    const plane = new PlaneGeometry(44, 36, segments, Math.round(segments * 0.8))
-    const wire = new WireframeGeometry(plane)
-
-    // Nodes sit on the same grid vertices the wireframe is built from.
-    const source = plane.attributes.position.array as Float32Array
-    const nodes = new BufferGeometry()
-    nodes.setAttribute('position', new BufferAttribute(Float32Array.from(source), 3))
-    nodes.boundingSphere = new Sphere(new Vector3(), 40)
-    wire.boundingSphere = new Sphere(new Vector3(), 40)
-
-    return { lineGeometry: wire, nodeGeometry: nodes, planeGeometry: plane }
-  }, [segments])
+  const geometries = useMemo(() => {
+    const built = buildStructure(FLOORS[profile.tier])
+    const radius = built.height + 14
+    return {
+      frame: toGeometry(built.frame, radius),
+      slabs: toGeometry(built.slabs, radius),
+      nodes: toGeometry(built.nodes, radius),
+      ground: toGeometry(built.ground, radius),
+    }
+  }, [profile.tier])
 
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uAmplitude: { value: 0 },
-      uScroll: { value: 0 },
+      uBuild: { value: 0 },
       uOpacity: { value: 0 },
       uPointer: { value: new Vector2(0, 0) },
       uColorLow: { value: scheme.deep.clone() },
@@ -72,15 +83,22 @@ function Structure({ profile, theme }: { profile: DeviceProfile; theme: Resolved
     [],
   )
 
+  // The ground plane is context, not subject: it gets its own opacity so it
+  // can sit far under the frame without dimming the towers with it.
+  const groundUniforms = useMemo(
+    () => ({ ...uniforms, uOpacity: { value: 0 } }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [uniforms],
+  )
+
   const nodeUniforms = useMemo(
     () => ({
       uTime: uniforms.uTime,
-      uAmplitude: uniforms.uAmplitude,
-      uScroll: uniforms.uScroll,
+      uBuild: uniforms.uBuild,
       uPointer: uniforms.uPointer,
       uOpacity: uniforms.uOpacity,
       uPixelRatio: { value: 1 },
-      uSize: { value: 19 },
+      uSize: { value: 15 },
       uColorAccent: { value: scheme.brand.clone() },
       uColorHigh: { value: scheme.signal.clone() },
     }),
@@ -88,43 +106,48 @@ function Structure({ profile, theme }: { profile: DeviceProfile; theme: Resolved
     [uniforms],
   )
 
-  const lineMaterial = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: terrainVertexShader,
-        fragmentShader: terrainFragmentShader,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide,
-        blending: scheme.terrainBlending,
-      }),
+  const materials = useMemo(() => {
+    const line = new ShaderMaterial({
+      vertexShader: structureVertexShader,
+      fragmentShader: frameFragmentShader,
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+    })
+    const slab = new ShaderMaterial({
+      vertexShader: structureVertexShader,
+      fragmentShader: slabFragmentShader,
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+    })
+    const ground = new ShaderMaterial({
+      vertexShader: structureVertexShader,
+      fragmentShader: frameFragmentShader,
+      uniforms: groundUniforms,
+      transparent: true,
+      depthWrite: false,
+    })
+    const node = new ShaderMaterial({
+      vertexShader: nodeVertexShader,
+      fragmentShader: nodeFragmentShader,
+      uniforms: nodeUniforms,
+      transparent: true,
+      depthWrite: false,
+    })
+    return { line, slab, ground, node }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [uniforms],
-  )
-
-  const nodeMaterial = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: nodeVertexShader,
-        fragmentShader: nodeFragmentShader,
-        uniforms: nodeUniforms,
-        transparent: true,
-        depthWrite: false,
-        blending: scheme.terrainBlending,
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nodeUniforms],
-  )
+  }, [uniforms, groundUniforms, nodeUniforms])
 
   // Additive light over a light ground clips to white, so the blend mode
   // itself is part of the theme.
   useEffect(() => {
-    for (const material of [lineMaterial, nodeMaterial]) {
+    for (const material of Object.values(materials)) {
       material.blending = scheme.terrainBlending
       material.needsUpdate = true
     }
-  }, [lineMaterial, nodeMaterial, scheme.terrainBlending])
+  }, [materials, scheme.terrainBlending])
 
   useEffect(() => {
     nodeUniforms.uPixelRatio.value = dpr
@@ -132,13 +155,10 @@ function Structure({ profile, theme }: { profile: DeviceProfile; theme: Resolved
 
   useEffect(
     () => () => {
-      lineGeometry.dispose()
-      nodeGeometry.dispose()
-      planeGeometry.dispose()
-      lineMaterial.dispose()
-      nodeMaterial.dispose()
+      for (const geometry of Object.values(geometries)) geometry.dispose()
+      for (const material of Object.values(materials)) material.dispose()
     },
-    [lineGeometry, nodeGeometry, planeGeometry, lineMaterial, nodeMaterial],
+    [geometries, materials],
   )
 
   useFrame((_, rawDelta) => {
@@ -146,6 +166,9 @@ function Structure({ profile, theme }: { profile: DeviceProfile; theme: Resolved
     dampPointer(delta, DAMP.pointer)
 
     uniforms.uTime.value += delta
+    // The cluster is mounted when the section comes into view, so a plain
+    // ramp is the arrival: you scroll down and the thing builds in front of you.
+    uniforms.uBuild.value = Math.min(uniforms.uBuild.value + delta * BUILD_RATE, 1)
 
     const tint = lerpAmount(2.2, delta)
     lerpColors(
@@ -159,22 +182,29 @@ function Structure({ profile, theme }: { profile: DeviceProfile; theme: Resolved
       tint,
     )
 
-    uniforms.uAmplitude.value = damp(uniforms.uAmplitude.value, 3.2, DAMP.slow, delta)
     uniforms.uOpacity.value = damp(uniforms.uOpacity.value, scheme.terrainOpacity, 1.4, delta)
-    uniforms.uScroll.value = damp(uniforms.uScroll.value, scroll.progress, DAMP.camera, delta)
+    groundUniforms.uOpacity.value = damp(
+      groundUniforms.uOpacity.value,
+      scheme.terrainOpacity * 0.16,
+      1.4,
+      delta,
+    )
     uniforms.uPointer.value.set(smoothPointer.x, smoothPointer.y)
 
     const group = groupRef.current
     if (group) {
-      group.rotation.z = damp(group.rotation.z, smoothPointer.x * 0.08, 1.8, delta)
-      group.position.y = damp(group.position.y, -7.2 + smoothPointer.y * 0.6, 1.8, delta)
+      // A slow walk around the cluster, nudged by the cursor.
+      group.rotation.y = damp(group.rotation.y, -0.42 + smoothPointer.x * 0.26, 1.6, delta)
+      group.position.y = damp(group.position.y, -3.4 + smoothPointer.y * 0.3, 1.8, delta)
     }
   })
 
   return (
-    <group ref={groupRef} rotation={[-1.3, 0, 0]} position={[0, -7.2, 0]}>
-      <lineSegments geometry={lineGeometry} material={lineMaterial} frustumCulled={false} />
-      <points geometry={nodeGeometry} material={nodeMaterial} frustumCulled={false} />
+    <group ref={groupRef} position={[4.6, -3.4, -2]} scale={0.5}>
+      <lineSegments geometry={geometries.ground} material={materials.ground} frustumCulled={false} />
+      <mesh geometry={geometries.slabs} material={materials.slab} frustumCulled={false} />
+      <lineSegments geometry={geometries.frame} material={materials.line} frustumCulled={false} />
+      <points geometry={geometries.nodes} material={materials.node} frustumCulled={false} />
     </group>
   )
 }
@@ -191,17 +221,12 @@ export default function ClosingScene({
   return (
     <Canvas
       dpr={profile.dpr}
-      gl={{ antialias: false, alpha: true, powerPreference: 'high-performance', stencil: false }}
+      gl={{ antialias: profile.tier === 'high', alpha: true, powerPreference: 'high-performance', stencil: false }}
       camera={{ fov: 46, near: 0.1, far: 120, position: [0, 2.6, 15] }}
     >
       <SceneBackground theme={theme} />
       <Structure profile={profile} theme={theme} />
-      <Field
-        count={CLOSING_PARTICLES[profile.tier]}
-        paused={false}
-        theme={theme}
-        lift={false}
-      />
+      <Field count={CLOSING_PARTICLES[profile.tier]} paused={false} theme={theme} lift={false} />
       {profile.postprocessing && (
         <EffectComposer enableNormalPass={false} multisampling={0}>
           <Bloom
